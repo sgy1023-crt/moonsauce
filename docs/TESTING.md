@@ -19,6 +19,15 @@ python tests/cli_smoke.py _build/js/debug/build/cmd/moonsauce/moonsauce.js
 
 The CLI smoke suite uses temporary paths. It checks human and JSON reports, new file creation, overwrite refusal and directory indexing. A stable executable path is required when running the Python scripts.
 
+## Package smoke
+
+```sh
+moon package
+python tests/package_smoke.py _build/publish/sgy-moonsauce-0.1.0.zip
+```
+
+The smoke test extracts the archive into a temporary directory, builds the included CLI, and indexes the included artpack. It then imports the extracted module into a separate MoonBit workspace member and checks a binary attach/strip round trip. This checks that the archive has the files a consumer needs without reusing the working tree or its build outputs.
+
 ## Differential checks
 
 Use Python 3 and Rust/Cargo, then run:
