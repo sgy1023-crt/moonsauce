@@ -8,9 +8,11 @@ SAUCE 把 128 字节记录和可选的 COMNT 注释放在文件尾部。MoonSauc
 
 ## 从源码运行
 
-安装 [MoonBit 1.0 RC 或更新版本](https://www.moonbitlang.com/download) 与 Node.js 20.10 及以上版本。在仓库根目录运行以下命令。
+安装 [MoonBit 1.0 RC 或更新版本](https://www.moonbitlang.com/download) 与 Node.js 20.10 及以上版本。首次使用可按下面的命令检出、构建和运行。
 
 ```sh
+git clone https://github.com/sgy1023-crt/moonsauce.git
+cd moonsauce
 moon build --target js --deny-warn
 moon run --target js examples/library
 node _build/js/debug/build/cmd/moonsauce/moonsauce.js scan examples/artpack --json
@@ -33,4 +35,4 @@ node _build/js/debug/build/cmd/moonsauce/moonsauce.js strip updated.ans payload.
 
 严格模式同时使用 EOF 与 FileSize 确认截断位置。给 `verify`、`set` 或 `strip` 加 `--compatible`，可以处理 FileSize 正好等于元数据起点且缺少分隔符的旧文件。歧义会返回诊断。CLI 按完整文件读取，核心以 `BytesView` 返回已确认的主体范围。[格式与兼容策略](docs/FORMAT.md)
 
-核心已在 Native、JS、Wasm-GC、Wasm 上运行测试，CLI 在 Windows 的 Node.js 上验证。[测试方法](docs/TESTING.md) · [验证记录](docs/VALIDATION.md) · [Apache-2.0 许可证](LICENSE)
+核心已在 Native、JS、Wasm-GC、Wasm 上运行测试，CLI 已在 Windows 和 Ubuntu（WSL）的 Node.js 环境验证。[测试方法](docs/TESTING.md) · [验证记录](docs/VALIDATION.md) · [Apache-2.0 许可证](LICENSE)

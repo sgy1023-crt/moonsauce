@@ -36,4 +36,6 @@ DataType defines how FileType and the TInfo fields are interpreted. For Characte
 
 Auto-detection checks the exact final 128-byte slot for the complete `SAUCE` identifier. A shorter input or a different ID in that slot is classified as plain data. When parsing a caller-supplied, explicitly selected header, `decode_header` reports invalid lengths and IDs. Once the signature matches, unknown versions and damaged comment envelopes are differentiated from absence. Format warnings, such as historical padding or unknown types, allow access to the underlying record.
 
+If a legacy payload ends with `0x1A` and has no dedicated separator, a FileSize pointing beyond that byte could also indicate a stale size on a marked file. Both policies refuse the ambiguity.
+
 SAUCE carries no checksum or authentication. Boundary evidence is structural. If raw file data deliberately imitates a canonical trailer in all relevant fields, an automatic reader cannot distinguish that imitation from metadata.

@@ -34,6 +34,10 @@ The review compared all offsets and integer widths to ACiD Revision 5 and checke
 
 During CLI verification, file ordering and diagnostic offset JSON were corrected. The smoke suite now checks path order and numeric/null offset representation. The publication test races two writers and verifies that one succeeds and one receives an I/O error without modifying the input.
 
-## Verification scope
+## Submission verification
 
-Native, JS, Wasm-GC and Wasm checks ran on Windows. The CLI was exercised with Node.js 24 on Windows and output paths supporting hard links. Linux, macOS, Node.js 20.10 itself and the LLVM backend were outside the run. No public repository push or Mooncakes release was part of validation.
+The submission candidate was rechecked using the same MoonBit RC1 on Windows x64 (Node.js 24.22.1) and a clean Ubuntu 26.04 checkout in WSL (Node.js 22.17.0). On both platforms Native, Wasm-GC and Wasm passed 10 tests each. JS passed 13, including three CLI option-parsing regressions. Formatting and interface generation succeeded, and all four targets passed checks and builds.
+
+The CLI smoke ran on both platforms. The input-read tests drive controlled short reads and catch concurrent growth, truncation and a same-length rewrite before output creation. Reads use the initial length and compare observable file metadata after reading. This detects those changes within the host filesystem's timestamp resolution. The package smoke independently extracted the distribution, built its CLI, checked all three sample index entries and imported the source from a separate consumer. The 8 differential groups were also rerun on Windows.
+
+GitHub Actions runs the core, CLI, archive and oracle checks for Ubuntu and Windows. macOS, the minimum Node.js version itself and the LLVM backend were outside the local verification. Mooncakes publication is a separate operation.

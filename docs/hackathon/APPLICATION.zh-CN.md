@@ -14,4 +14,4 @@
 
 **项目来源与许可**　原创实现，采用 Apache-2.0。遵循 [ACiD SAUCE Revision 5](https://www.acid.org/info/sauce/sauce.htm)，使用 [icy_sauce](https://docs.rs/icy_sauce/0.4.0/icy_sauce/) 和 [tehmaze/sauce](https://pypi.org/project/sauce/1.4/) 做独立互操作测试。
 
-**GitHub 仓库**　待填写实际公开仓库链接，提交前核对至少 10 个有效提交。
+**GitHub 仓库**　[sgy1023-crt/moonsauce](https://github.com/sgy1023-crt/moonsauce)。

@@ -8,9 +8,11 @@ SAUCE stores a 128-byte record and optional COMNT lines at the end of a file. Mo
 
 ## Run from source
 
-Use the [MoonBit toolchain](https://www.moonbitlang.com/download) with the 1.0 release candidate or newer, and Node.js 20.10 or later. Check your compiler with `moon version --all`. From a checkout of this repository:
+Use the [MoonBit toolchain](https://www.moonbitlang.com/download) with the 1.0 release candidate or newer, and Node.js 20.10 or later. Check your compiler with `moon version --all`. From a fresh checkout:
 
 ```sh
+git clone https://github.com/sgy1023-crt/moonsauce.git
+cd moonsauce
 moon build --target js --deny-warn
 node _build/js/debug/build/cmd/moonsauce/moonsauce.js --help
 moon run --target js examples/library
@@ -53,6 +55,6 @@ Strict mode confirms the EOF separator with FileSize. The compatible option also
 
 ## Tests and license
 
-The core was tested on Native, JS, Wasm-GC and Wasm. The CLI was tested with Node.js on Windows. Run `moon test --target js --deny-warn` for the core suite and see the [test guide](docs/TESTING.md) and [validation record](docs/VALIDATION.md) for other targets, CLI and differential verification.
+The core was tested on Native, JS, Wasm-GC and Wasm. The CLI was tested with Node.js on Windows and Ubuntu (WSL). Run `moon test --target js --deny-warn` for the core suite and see the [test guide](docs/TESTING.md) and [validation record](docs/VALIDATION.md) for other targets, CLI and differential verification.
 
 [Apache-2.0](LICENSE). [References and test dependencies](THIRD_PARTY.md).
