@@ -1,0 +1,34 @@
+# Testing
+
+Install MoonBit and Node.js. From the repository root:
+
+```sh
+moon fmt --check
+moon check --target js --deny-warn
+moon test --target js --deny-warn
+moon test --target native --deny-warn
+moon test --target wasm-gc --deny-warn
+moon test --target wasm --deny-warn
+moon info
+moon build --target js --deny-warn
+moon run --target js examples/library
+python tests/cli_smoke.py _build/js/debug/build/cmd/moonsauce/moonsauce.js
+```
+
+`moonsauce_test.mbt` builds a complete header from independently chosen bytes, checks every numeric and text slot, tests DOS/CP437 conventions and exercises 0, 1, multiple and 255 comment lines. The fixed seed `0x7E57CAFE` feeds 512 iterations of valid binary payloads, invalid versions, count underflow, corrupt in-range comment signatures and inconsistent lengths. Tests compare actual byte slices, including unchanged output outside an edited field. They separately reproduce competing COMNT boundaries and nested records behind multiple EOF bytes.
+
+The CLI smoke suite uses temporary paths. It checks human and JSON reports, new file creation, overwrite refusal and directory indexing. A stable executable path is required when running the Python scripts.
+
+## Differential checks
+
+Use Python 3 and Rust/Cargo, then run:
+
+```sh
+python -m pip install --only-binary=:all: -r tests/requirements-oracles.txt
+cargo build --locked --manifest-path tests/icy-oracle/Cargo.toml --target-dir _build/oracles-rust
+python tests/differential.py _build/js/debug/build/cmd/moonsauce/moonsauce.js _build/oracles-rust/debug/moonsauce-icy-oracle.exe
+```
+
+Omit the `.exe` suffix on Unix. On Windows, Cargo needs the compiler and linker for the installed Rust target. The test-only Rust adapter pins icy_sauce to 0.4.0. The Python adapter uses tehmaze's sauce 1.4 and Python's standard CP437 codec. An independent Python `struct` format checks the complete serialized layout against ACiD Revision 5.
+
+The harness generates its fixtures in a temporary directory. It compares Rust and MoonSauce output, verifies both read directions, cross-checks Python header reads and writes, compares payload bytes and checks behavior on missing EOF, invalid COMNT, truncated comments and unsupported versions. See VALIDATION.md for the observed differences.

@@ -1,0 +1,9 @@
+# Design
+
+The root package is pure MoonBit. It accepts byte views and knows nothing about paths or the host. `header.mbt` defines the field layout once. The immutable 128-byte backing object is the source of truth for the typed accessors and raw reads. A typed edit replaces only its own bytes. `codec.mbt` handles ASCII and the IBM CP437 text mapping. `record.mbt` owns the comment rows and derives the Comments byte whenever rows or the header change.
+
+`parser.mbt` separates three outcomes: absent signature, invalid envelope, and readable record. A single boundary resolver supplies strict/compatible decisions to payload access, strip and update. It combines declared COMNT geometry, FileSize and the adjacent EOF marker, exposes the decision as a diagnostic when needed, and rejects conflicting candidates. `validation.mbt` adds independent observations about text and registered type values. Offsets from file validation are relative to the supplied byte view. Error offsets from a field constructor refer to that field or comment list.
+
+The parser copies the small header and comment lines into the returned record. It does not materialize a copy of the payload. Nested-record detection can inspect the full consecutive EOF run at the boundary. Payload access and strip hand back a view. Attach/update assemble one contiguous output with a recalculated FileSize and a derived comment count. The result is checked before it can be returned. The API accepts the contiguous byte sizes representable by the MoonBit runtime.
+
+The Node CLI reads complete files into memory. It delegates all trailer and encoding logic to the root package. Mutating commands write to a separate new path. The directory index uses the same parser and reports per-file diagnostics. See the CLI and format documentation for the write and boundary policies.
