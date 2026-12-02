@@ -11,6 +11,7 @@ let usage : String =
   #|Text fields: --title, --author, --group, --date (YYYYMMDD), --tinfos
   #|Numeric fields: --data-type, --file-type, --tinfo1 through --tinfo4, --tflags
   #|Repeat --comment TEXT to replace the comment block, or use --clear-comments.
+  #|Use --title=TEXT or --comment=TEXT when a literal value starts with --.
   #|Set and strip require a new output path. Scan visits regular files in DIRECTORY.
   #|Exit codes: 0 success, 1 absent metadata, 2 usage or I/O error, 3 invalid metadata or edit.
 

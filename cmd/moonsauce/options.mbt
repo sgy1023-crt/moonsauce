@@ -72,11 +72,16 @@ fn required_path(
 fn option_value(
   args : ArrayView[String],
   index : Int32,
-) -> String raise CliError {
-  guard index + 1 < args.length() else {
-    raise Usage("missing value for \{args[index]}")
+  attached : String?,
+) -> (String, Int32) raise CliError {
+  if attached is Some(value) {
+    return (value, index + 1)
   }
-  args[index + 1]
+  let missing = "missing value for \{args[index]}"
+  guard index + 1 < args.length() else { raise Usage(missing) }
+  let value = args[index + 1]
+  guard !value.has_prefix("--") && value != "-h" else { raise Usage(missing) }
+  (value, index + 2)
 }
 
 ///|
@@ -131,39 +136,45 @@ fn parse_args(args : ArrayView[String]) -> Invocation? raise CliError {
   let comments = []
   let mut index = if output is Some(_) { 3 } else { 2 }
   while index < args.length() {
-    let option = args[index]
+    let token = args[index]
+    let (option, attached) = match token.split_once("=") {
+      Some((key, value)) => (key.to_owned(), Some(value.to_owned()))
+      None => (token, None)
+    }
     if option != "--comment" && seen.contains(option) {
       raise Usage("duplicate option \{option}")
     }
     seen[option] = ()
     match option {
-      "--json" => ()
-      "--compatible" if action == Verify || action == Set || action == Strip =>
-        ()
-      "--clear-comments" if action == Set => ()
+      "--json" if attached is None => index += 1
+      "--compatible" if attached is None &&
+        (action == Verify || action == Set || action == Strip) => index += 1
+      "--clear-comments" if attached is None && action == Set => index += 1
       "--comment" if action == Set => {
-        comments.push(option_value(args, index))
-        index += 1
+        let (value, next) = option_value(args, index, attached)
+        comments.push(value)
+        index = next
       }
-      _ if action == Set => {
+      _ if action == Set =>
         match
           (
             field_option(text_options, option),
             field_option(number_options, option),
           ) {
-          (Some(field), _) =>
-            text_changes.push((field, option_value(args, index)))
-          (_, Some(field)) => {
-            let value = parse_uint(option_value(args, index), option)
-            number_changes.push((field, value))
+          (Some(field), _) => {
+            let (value, next) = option_value(args, index, attached)
+            text_changes.push((field, value))
+            index = next
           }
-          _ => raise Usage("unknown option \{option}")
+          (_, Some(field)) => {
+            let (value, next) = option_value(args, index, attached)
+            number_changes.push((field, parse_uint(value, option)))
+            index = next
+          }
+          _ => raise Usage("unknown option \{token}")
         }
-        index += 1
-      }
-      _ => raise Usage("unknown option \{option}")
+      _ => raise Usage("unknown option \{token}")
     }
-    index += 1
   }
   if seen.contains("--clear-comments") && seen.contains("--comment") {
     raise Usage("--clear-comments and --comment are mutually exclusive")
