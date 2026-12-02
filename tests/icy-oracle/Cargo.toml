@@ -1,0 +1,8 @@
+[package]
+name = "moonsauce-icy-oracle"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+icy_sauce = "=0.4.0"
