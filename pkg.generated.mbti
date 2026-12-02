@@ -1,0 +1,128 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "sgy/moonsauce"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn attach(BytesView, Record) -> Bytes raise SauceError
+
+pub fn decode_comment(BytesView, encoding? : Encoding) -> String raise SauceError
+
+pub fn decode_header(BytesView) -> Header raise SauceError
+
+pub fn decode_text(BytesView, encoding? : Encoding) -> String raise SauceError
+
+pub fn encode(Record) -> Bytes
+
+pub fn encode_comment(String, encoding? : Encoding) -> Bytes raise SauceError
+
+pub fn encode_text(String, encoding? : Encoding) -> Bytes raise SauceError
+
+pub fn get_payload(BytesView, policy? : BoundaryPolicy) -> BytesView raise SauceError
+
+pub fn parse(BytesView) -> Detection
+
+pub fn strip(BytesView, policy? : BoundaryPolicy) -> BytesView raise SauceError
+
+pub fn update(BytesView, Record, policy? : BoundaryPolicy) -> Bytes raise SauceError
+
+pub fn validate(BytesView, encoding? : Encoding) -> Array[Diagnostic]
+
+// Errors
+#derive(@debug.Debug)
+pub suberror SauceError {
+  Failure(Diagnostic)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum BoundaryPolicy {
+  Strict
+  Compatible
+}
+
+#derive(@debug.Debug)
+pub(all) enum Detection {
+  Absent
+  Invalid(Diagnostic)
+  Present(Parsed)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Diagnostic {
+  severity : Severity
+  code : String
+  message : String
+  offset : Int32?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Encoding {
+  Cp437
+  Ascii
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Field {
+  Id
+  Version
+  Title
+  Author
+  Group
+  Date
+  FileSize
+  DataType
+  FileType
+  TInfo1
+  TInfo2
+  TInfo3
+  TInfo4
+  Comments
+  TFlags
+  TInfoS
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Header {
+  // private fields
+}
+pub fn Header::empty() -> Self
+pub fn Header::number(Self, Field) -> UInt32 raise SauceError
+pub fn Header::raw(Self, Field) -> BytesView
+pub fn Header::text(Self, Field, encoding? : Encoding) -> String raise SauceError
+pub fn Header::to_bytes(Self) -> Bytes
+pub fn Header::with_number(Self, Field, UInt32) -> Self raise SauceError
+pub fn Header::with_raw(Self, Field, BytesView) -> Self raise SauceError
+pub fn Header::with_text(Self, Field, String, encoding? : Encoding) -> Self raise SauceError
+
+#derive(@debug.Debug)
+pub struct Parsed {
+  // private fields
+}
+pub fn Parsed::diagnostics(Self, encoding? : Encoding) -> Array[Diagnostic]
+pub fn Parsed::metadata_start(Self) -> Int32
+pub fn Parsed::payload_end(Self, policy? : BoundaryPolicy) -> Int32 raise SauceError
+pub fn Parsed::record(Self) -> Record
+
+#derive(Eq, @debug.Debug)
+pub struct Record {
+  // private fields
+}
+pub fn Record::comments(Self) -> Array[Bytes]
+pub fn Record::empty() -> Self
+pub fn Record::header(Self) -> Header
+pub fn Record::with_comments(Self, Array[Bytes]) -> Self raise SauceError
+pub fn Record::with_header(Self, Header) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Severity {
+  Error
+  Warning
+  Compatibility
+}
+
+// Type aliases
+
+// Traits
