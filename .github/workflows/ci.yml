@@ -1,0 +1,77 @@
+name: Verify MoonSauce
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hustcer/setup-moonbit@618b32d610fecdbe9069cefcc01b7bcdb03ede29 # v1.26
+        with:
+          version: latest
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Check formatting and exported interfaces
+        run: |
+          moon version --all
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          moon fmt --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          moon info
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git diff --exit-code
+
+      - name: Test Native, JS, Wasm-GC, and Wasm
+        run: |
+          foreach ($backend in @('native', 'js', 'wasm-gc', 'wasm')) {
+            python -c "import subprocess,sys; sys.exit(subprocess.run(['moon','test','--target',sys.argv[1],'--deny-warn'],timeout=60).returncode)" $backend
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+
+      - name: Smoke-test the CLI and packaged sources
+        run: |
+          moon check --target js --deny-warn
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          moon build --target js --deny-warn
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/cli_smoke.py _build/js/debug/build/cmd/moonsauce/moonsauce.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          moon package
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/package_smoke.py _build/publish/sgy-moonsauce-0.1.0.zip
+
+      - name: Check Rust and Python interoperability
+        run: |
+          rustup toolchain install 1.93.1 --profile minimal
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo +1.93.1 build --locked --manifest-path tests/icy-oracle/Cargo.toml --target-dir _build/oracles-rust
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install --only-binary=:all: -r tests/requirements-oracles.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $oracle = '_build/oracles-rust/debug/moonsauce-icy-oracle'
+          if ($IsWindows) { $oracle += '.exe' }
+          python tests/differential.py _build/js/debug/build/cmd/moonsauce/moonsauce.js $oracle
