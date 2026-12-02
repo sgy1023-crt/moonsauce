@@ -8,11 +8,105 @@ import subprocess
 import tempfile
 
 
-def run_cli(artifact: Path, *args, code=0, output_json=False):
+def run_cli(artifact: Path, *args, code=0, output_json=False, env=None):
     command = ["node", artifact, *args]
-    result = subprocess.run(command, capture_output=True, encoding="utf-8", timeout=5)
+    result = subprocess.run(command, capture_output=True, encoding="utf-8", timeout=5, env=env)
     assert result.returncode == code, (command, result.returncode, result.stdout, result.stderr)
     return json.loads(result.stdout) if output_json else result.stdout
+
+
+def check_input_reads(artifact, directory, art, payload):
+    source = directory / "input-snapshot.raw"
+    output = directory / "snapshot-output.raw"
+    preload = directory / "control-reads.cjs"
+    preload.write_text(
+        """const fs = require('node:fs');
+const path = process.env.MOONSAUCE_TEST_INPUT;
+const action = process.env.MOONSAUCE_TEST_READ_ACTION;
+const open = fs.openSync;
+const stat = fs.fstatSync;
+const read = fs.readSync;
+let inputFd;
+let initialSize;
+let calls = 0;
+
+fs.openSync = (file, ...args) => {
+  const fd = open(file, ...args);
+  if (file === path && inputFd === undefined) inputFd = fd;
+  return fd;
+};
+// Run actual filesystem mutations at a fixed point immediately after fstat.
+fs.fstatSync = (fd, ...args) => {
+  const snapshot = stat(fd, ...args);
+  if (fd === inputFd && initialSize === undefined) {
+    initialSize = Number(snapshot.size);
+    if (action === 'grow') fs.appendFileSync(path, 'extended');
+    if (action === 'truncate') fs.truncateSync(path, 2);
+  }
+  return snapshot;
+};
+fs.readSync = (fd, buffer, offset, length, position) => {
+  if (fd !== inputFd) return read(fd, buffer, offset, length, position);
+  if (typeof position !== 'number' || position + length > initialSize) {
+    throw new Error('read exceeds original file size');
+  }
+  const count = read(fd, buffer, offset, Math.min(length, 17), position);
+  calls++;
+  if (action === 'rewrite' && calls === 1) {
+    // Write in both the portion already read and the remaining portion.
+    const writer = open(path, 'r+');
+    try {
+      fs.writeSync(writer, Buffer.from([0xfe]), 0, 1, 0);
+      fs.writeSync(writer, Buffer.from([0xff]), 0, 1, 31);
+      fs.futimesSync(writer, 1000000000, 1000000000);
+    } finally {
+      fs.closeSync(writer);
+    }
+  }
+  return count;
+};
+process.on('exit', () => {
+  if (calls === 0 || (action !== 'truncate' && calls <= 1)) {
+    process.stderr.write('controlled read did not exercise the expected path\\n');
+    process.exitCode = 99;
+  }
+});
+""",
+        encoding="utf-8",
+    )
+    env = {**os.environ, "MOONSAUCE_TEST_INPUT": str(source)}
+    env["NODE_OPTIONS"] = f'{env.get("NODE_OPTIONS", "")} --require="{preload.as_posix()}"'.strip()
+
+    original = art.read_bytes()
+    for action in ("grow", "truncate", "rewrite"):
+        source.write_bytes(original)
+        env["MOONSAUCE_TEST_READ_ACTION"] = action
+        report = run_cli(artifact, "strip", source, output, "--json", code=2, output_json=True, env=env)
+        assert report["status"] == "io_error", report
+        assert report["diagnostics"][0]["message"].startswith("input changed while reading"), report
+        assert not output.exists()
+        changed = source.read_bytes()
+        if action == "grow":
+            assert changed == original + b"extended"
+        elif action == "truncate":
+            assert changed == original[:2]
+        else:
+            assert len(changed) == len(original) and changed[0] == 0xFE and changed[31] == 0xFF
+
+    source.write_bytes(original)
+    env["MOONSAUCE_TEST_READ_ACTION"] = "short-read"
+    run_cli(artifact, "strip", source, output, env=env)
+    assert output.read_bytes() == payload
+
+    empty = directory / "empty.raw"
+    empty_with_metadata = directory / "empty-with-metadata.raw"
+    empty_restored = directory / "empty-restored.raw"
+    empty.touch()
+    run_cli(artifact, "set", empty, empty_with_metadata, "--title", "Empty artwork")
+    run_cli(artifact, "strip", empty_with_metadata, empty_restored)
+    assert empty_restored.read_bytes() == b""
+    report = run_cli(artifact, "inspect", directory, "--json", code=2, output_json=True)
+    assert report["status"] == "io_error"
 
 
 def check_publication(artifact, directory, plain, art):
@@ -142,10 +236,11 @@ def main():
         record = run_cli(artifact, "inspect", cleared, "--json", output_json=True)["record"]
         assert record["comments"] == [] and record["comment_summary"] is None
 
+        check_input_reads(artifact, directory, art, payload)
         check_publication(artifact, directory, plain, art)
         check_boundary_and_errors(artifact, directory, art, payload)
         check_scan(artifact, directory, art, edited, plain)
-    print("CLI smoke passed: round trips, exact bytes, boundaries, directory index, terminal escaping, publication.")
+    print("CLI smoke passed: round trips, exact bytes, boundaries, directory index, terminal escaping, input reads, publication.")
 
 
 if __name__ == "__main__":

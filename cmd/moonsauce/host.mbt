@@ -6,17 +6,31 @@ priv type HostResult
 extern "js" fn host_read(path : String) -> HostResult =
   #| (path) => {
   #|   const fs = require("node:fs");
-  #|   const maxBytesLength = 0x7fffffff;
+  #|   const maxBytesLength = 0x7fffffffn;
+  #|   const readChunkSize = 1024 * 1024;
+  #|   const statOptions = { bigint: true };
   #|   try {
-  #|     if (!fs.statSync(path).isFile()) throw new Error("expected a regular file");
   #|     const fd = fs.openSync(path, fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0));
   #|     try {
-  #|       const status = fs.fstatSync(fd);
-  #|       if (!status.isFile()) throw new Error("expected a regular file");
-  #|       if (status.size > maxBytesLength) throw new Error("file exceeds the MoonBit Bytes limit");
-  #|       const buffer = fs.readFileSync(fd);
-  #|       if (buffer.length > maxBytesLength) throw new Error("file exceeds the MoonBit Bytes limit");
-  #|       return { bytes: new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength) };
+  #|       const before = fs.fstatSync(fd, statOptions);
+  #|       if (!before.isFile()) throw new Error("expected a regular file");
+  #|       if (before.size > maxBytesLength) throw new Error("file exceeds the MoonBit Bytes limit");
+  #|       const bytes = new Uint8Array(Number(before.size));
+  #|       for (let offset = 0; offset < bytes.length;) {
+  #|         const length = Math.min(readChunkSize, bytes.length - offset);
+  #|         const count = fs.readSync(fd, bytes, offset, length, offset);
+  #|         if (count === 0) throw new Error("input changed while reading: premature end of file");
+  #|         offset += count;
+  #|       }
+  #|       // Virtual files can report zero length despite having readable content.
+  #|       if (bytes.length === 0 && fs.readSync(fd, new Uint8Array(1), 0, 1, 0) !== 0) {
+  #|         throw new Error("readable data beyond reported empty file size");
+  #|       }
+  #|       const after = fs.fstatSync(fd, statOptions);
+  #|       if (before.size !== after.size || before.mtimeNs !== after.mtimeNs || before.ctimeNs !== after.ctimeNs) {
+  #|         throw new Error("input changed while reading: size or timestamps differed");
+  #|       }
+  #|       return { bytes };
   #|     } finally {
   #|       fs.closeSync(fd);
   #|     }
