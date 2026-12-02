@@ -1,0 +1,5 @@
+import {
+  "sgy/moonsauce" @sauce,
+}
+
+pkgtype(kind: "executable")

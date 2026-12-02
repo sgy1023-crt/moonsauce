@@ -1,0 +1,12 @@
+import {
+  "sgy/moonsauce" @sauce,
+  "moonbitlang/core/env",
+}
+
+supported_targets = "js"
+
+pkgtype(kind: "executable")
+
+options(
+  link: { "js": { "format": "cjs" } },
+)
