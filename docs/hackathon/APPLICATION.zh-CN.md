@@ -1,29 +1,17 @@
-# MoonSauce 项目申报填写稿
+# MoonSauce
 
-- **项目名称**　MoonSauce · MoonBit SAUCE00 艺术文件元数据工具库
-- **实现语言**　MoonBit
-- **开源许可证**　Apache-2.0
-- **公开仓库**　提交前填写经参赛者确认的公开仓库地址
+**项目简介**　MoonSauce 是一个用 MoonBit 编写的 SAUCE00 元数据工具库和命令行工具。它从 ANSI、ASCII、NFO 等艺术文件尾部提取署名和注释，支持编辑、索引和安全移除。
 
-## 项目简介
+**项目方向与通用性**　基础软件 · 文件格式工具。核心接受字节视图，适用于各类 SAUCE00 文件，可嵌入 MoonBit 档案或批处理工具。已验证 Native、JS、Wasm-GC 和 Wasm。
 
-MoonSauce 提供 SAUCE00 艺术文件元数据库和命令行工具。它可以读写作品标题、作者、组织、日期、类型、扩展字段及 COMNT 注释，诊断损坏或有歧义的文件尾部，并在确认主体边界后更新或移除元数据。CLI 可以将一组 ANSI、ASCII 和 NFO 文件整理为 JSON 索引。
+**预期使用场景**
 
-## 问题与用户
+1. **整理艺术档案**：档案维护者将一批 ANSI、ASCII 和 NFO 文件放入同一目录，执行 `scan --json` 提取标题、署名和注释摘要，得到可导入档案系统的 JSON 索引。
+2. **更正作品署名**：作者或维护者用 `inspect` 查看现有署名，再用 `set` 将更正写到新文件，保留作品主体、未编辑字段和旧文件。
+3. **导入历史作品**：导入工具先用 `verify` 检查来源文件。边界明确时，用 `strip` 提取主体供渲染或存档。有歧义时，输出诊断供人工处理。
 
-复古艺术作者和档案维护者经常需要从文件内提取署名，或者修正某份历史作品的索引。SAUCE 使用固定宽度字节字段、历史编码与尾部标记。按普通文本重写文件，或找到最后一个 Ctrl+Z 后直接截断，都可能改坏主体。项目面向艺术档案整理者、复古工具作者，以及需要在 MoonBit 程序中读取此类元数据的维护者。
+**核心功能**　识别并读写完整 SAUCE00 Header 和最多 255 行 COMNT 注释，支持 CP437／ASCII、原始字段和结构化诊断。提供 `inspect`、`verify`、`set`、`strip`、`scan`，并以 Rust／Python 差分测试核对字节保留。
 
-查重覆盖 Mooncakes、近期包与 MoonBit 公开组织。相邻的 ansi-guard 与 Ghostty 分别处理终端转义序列和终端状态。MoonSauce 提供尾部元数据管理，核心可嵌入不同 MoonBit 后端。[查重证据](../RESEARCH.md)
+**项目来源与许可**　原创实现，采用 Apache-2.0。遵循 [ACiD SAUCE Revision 5](https://www.acid.org/info/sauce/sauce.htm)，使用 [icy_sauce](https://docs.rs/icy_sauce/0.4.0/icy_sauce/) 和 [tehmaze/sauce](https://pypi.org/project/sauce/1.4/) 做独立互操作测试。
 
-## 技术方案
-
-- 纯 MoonBit 核心按 ACiD Revision 5 处理 128 字节 Header、COMNT 与 CP437，保存历史原始字段。
-- 统一的边界判定用于 verify、更新和移除。FileSize、EOF 和 COMNT 出现冲突时，返回带偏移的诊断。
-- Node CLI 提供 inspect、verify、set、strip、scan。修改发布到独占新路径，扫描可生成 JSON。
-- 固定夹具、固定种子测试与 Rust/Python 差分核对字段、注释和主体字节。[格式、架构和测试](../FORMAT.md)
-
-## 开发计划与成果
-
-计划阶段包括查重和规范核实、核心实现、CLI 和示例、差分测试与独立审查。上述工程阶段已在本地完成，Git 记录对应实际开发顺序。申报后由评委根据仓库内的复现命令检查构建、位宽和编码、保守移除、目录索引、差分结果及许可证。[验收材料](ACCEPTANCE.zh-CN.md)
-
-参考 [ACiD Revision 5](https://www.acid.org/info/sauce/sauce.htm)、[icy_sauce](https://docs.rs/icy_sauce/0.4.0/icy_sauce/) 和 [tehmaze/sauce](https://pypi.org/project/sauce/1.4/)。参赛者应在正式提交前确认当前赛季、填写账号和公开地址。
+**GitHub 仓库**　待填写实际公开仓库链接，提交前核对至少 10 个有效提交。
