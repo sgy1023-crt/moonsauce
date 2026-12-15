@@ -7,9 +7,11 @@
 - 五个 CLI 命令、人类和 JSON 输出、默认独占新路径、可执行的目录索引。
 - 原创 ANSI 灯塔、ASCII 指南针和 NFO 目录笔记，附 MoonBit API 示例。
 - Native、JS、Wasm-GC、Wasm 核心测试和 Node CLI 实测。Rust/Python 差分与 ACiD 字节布局核验。
-- 本地 Git 开发记录和 Apache-2.0 许可证。[实际命令与结果](../VALIDATION.md) · [引用及依赖](../../THIRD_PARTY.md)
+- 公开 Git 开发记录和 Apache-2.0 许可证。[实际命令与结果](../VALIDATION.md) · [引用及依赖](../../THIRD_PARTY.md)
 
 ## 评委复现
+
+独立项目可运行 `moon add sgy1023-crt/moonsauce@0.1.0`，在 `moon.pkg` 导入 `"sgy1023-crt/moonsauce" @sauce`，再运行[库示例](../../examples/library/main.mbt)核对元数据和主体字节。[Mooncakes 包与 API](https://mooncakes.io/docs/sgy1023-crt/moonsauce@0.1.0)
 
 从仓库根目录运行。确保命令中的两个输出路径是新文件。
 

@@ -6,6 +6,16 @@ MoonSauce is a MoonBit library and command-line tool for reading and editing SAU
 
 SAUCE stores a 128-byte record and optional COMNT lines at the end of a file. MoonSauce covers every header field, all 255 possible comment lines, CP437 and ASCII, typed diagnostics and raw field access. It preserves the artwork bytes and unedited metadata, including unknown type values. ANSI sanitizers such as ansi-guard and terminal parsers such as Ghostty operate on terminal streams. MoonSauce works on file trailers. [Research and ecosystem comparison](docs/RESEARCH.md)
 
+## Install the library
+
+In your MoonBit project, add the [Mooncakes package](https://mooncakes.io/docs/sgy1023-crt/moonsauce@0.1.0).
+
+```sh
+moon add sgy1023-crt/moonsauce@0.1.0
+```
+
+Add `"sgy1023-crt/moonsauce" @sauce` to the `import` block in your package's `moon.pkg`. The [library example](examples/library/main.mbt) uses this alias.
+
 ## Run from source
 
 Use the [MoonBit toolchain](https://www.moonbitlang.com/download) with the 1.0 release candidate or newer, and Node.js 20.10 or later. Check your compiler with `moon version --all`. From a fresh checkout:
@@ -18,7 +28,7 @@ node _build/js/debug/build/cmd/moonsauce/moonsauce.js --help
 moon run --target js examples/library
 ```
 
-For library use from another local module, include the two checkout paths as members of a [MoonBit workspace](https://docs.moonbitlang.com/en/latest/toolchain/moon/workspace.html). Declare `"sgy/moonsauce@0.1.0"` in the consumer's `moon.mod` import block and `"sgy/moonsauce" @sauce` in its `moon.pkg`. The workspace resolves the module from source.
+For local development, include both checkout paths as members of a [MoonBit workspace](https://docs.moonbitlang.com/en/latest/toolchain/moon/workspace.html). Declare `"sgy1023-crt/moonsauce@0.1.0"` in the consumer's `moon.mod` import block and use the package import above. The workspace resolves the module from source.
 
 ## CLI
 

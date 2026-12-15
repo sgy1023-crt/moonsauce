@@ -62,7 +62,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           moon package
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python tests/package_smoke.py _build/publish/sgy-moonsauce-0.1.0.zip
+          python tests/package_smoke.py _build/publish/sgy1023-crt-moonsauce-0.1.0.zip
 
       - name: Check Rust and Python interoperability
         run: |

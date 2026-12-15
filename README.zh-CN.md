@@ -6,6 +6,16 @@ MoonSauce 是一个 MoonBit 库与命令行工具，用于读取、更新、验�
 
 SAUCE 把 128 字节记录和可选的 COMNT 注释放在文件尾部。MoonSauce 支持全部 Header 字段、最多 255 行注释、CP437 与 ASCII、原始字段访问和带偏移的诊断。ansi-guard 和 Ghostty 处理终端序列或终端状态。MoonSauce 处理文件尾部元数据。[查重记录](docs/RESEARCH.md)
 
+## 安装库
+
+在已有 MoonBit 项目中安装 [Mooncakes 上的 MoonSauce](https://mooncakes.io/docs/sgy1023-crt/moonsauce@0.1.0)。
+
+```sh
+moon add sgy1023-crt/moonsauce@0.1.0
+```
+
+在使用方的 `moon.pkg` 的 `import` 块内加入 `"sgy1023-crt/moonsauce" @sauce`，即可按[库示例](examples/library/main.mbt)调用。
+
 ## 从源码运行
 
 安装 [MoonBit 1.0 RC 或更新版本](https://www.moonbitlang.com/download) 与 Node.js 20.10 及以上版本。首次使用可按下面的命令检出、构建和运行。

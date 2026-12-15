@@ -1,4 +1,4 @@
-name = "sgy/moonsauce"
+name = "sgy1023-crt/moonsauce"
 
 version = "0.1.0"
 

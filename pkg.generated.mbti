@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "sgy/moonsauce"
+package "sgy1023-crt/moonsauce"
 
 import {
   "moonbitlang/core/debug",

@@ -1,5 +1,5 @@
 import {
-  "sgy/moonsauce" @sauce,
+  "sgy1023-crt/moonsauce" @sauce,
 }
 
 pkgtype(kind: "executable")
