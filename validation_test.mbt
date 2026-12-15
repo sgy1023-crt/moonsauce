@@ -92,6 +92,21 @@ test "unused fields diagnose nonzero padding without rewriting metadata" {
 }
 
 ///|
+test "TInfoS padding points to the first dirty byte after intervening NULs" {
+  let raw = b"X\x00\x00\x00dY" + Bytes::make(16, b'\x00')
+  let header = @moonsauce.Header::empty()
+    .with_number(DataType, 1U)
+    .with_raw(TInfoS, raw[:])
+  let data = @moonsauce.attach(
+    b"P"[:],
+    @moonsauce.Record::empty().with_header(header),
+  )
+  assert_eq(@moonsauce.validate(data[:]).map(d => (d.code, d.offset)), [
+    ("tinfos_padding", Some(112)),
+  ])
+}
+
+///|
 test "unknown type combinations keep their compatibility diagnostics" {
   let unknown_type = file_with_extensions(253U, 255U)
   let unknown_subtype = file_with_extensions(1U, 255U)

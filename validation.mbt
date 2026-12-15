@@ -1,4 +1,14 @@
 ///|
+fn first_nonzero(bytes : BytesView) -> Int32? {
+  for i, byte in bytes {
+    if byte != b'\x00' {
+      return Some(i)
+    }
+  }
+  None
+}
+
+///|
 fn check_text(
   out : Array[Diagnostic],
   raw : BytesView,
@@ -11,13 +21,13 @@ fn check_text(
   let end = zero.unwrap_or(raw.length())
   match zero {
     Some(index) if terminated =>
-      if raw[index + 1:].iter().any(byte => byte != b'\x00') {
+      if first_nonzero(raw[index + 1:]) is Some(i) {
         out.push(
           issue(
             Warning,
             "tinfos_padding",
             "TInfoS contains nonzero bytes after its terminator",
-            offset=offset + index + 1,
+            offset=offset + index + 1 + i,
           ),
         )
       }
@@ -157,18 +167,15 @@ fn check_type(header : Header, start : Int32, out : Array[Diagnostic]) -> Unit {
       continue
     }
     let (offset, _) = field.layout()
-    for i, byte in header.raw(field) {
-      if byte != b'\x00' {
-        out.push(
-          issue(
-            Warning,
-            "nonzero_unused_field",
-            "\{label} must be zero for SAUCE DataType \{data_type} and FileType \{file_type}",
-            offset=start + offset + i,
-          ),
-        )
-        break
-      }
+    if first_nonzero(header.raw(field)) is Some(i) {
+      out.push(
+        issue(
+          Warning,
+          "nonzero_unused_field",
+          "\{label} must be zero for SAUCE DataType \{data_type} and FileType \{file_type}",
+          offset=start + offset + i,
+        ),
+      )
     }
   }
 }
