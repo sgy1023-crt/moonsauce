@@ -40,14 +40,28 @@ extern "js" fn host_read(path : String) -> HostResult =
   #| }
 
 ///|
-extern "js" fn host_directory(path : String) -> HostResult =
-  #| (path) => {
+// Node's default UTF-8 decoding aliases invalid names to genuine U+FFFD names.
+extern "js" fn decode_path(bytes : Bytes) -> String =
+  #| (bytes) => {
+  #|   if (!require("node:buffer").isUtf8(bytes)) {
+  #|     throw new Error("Path is not valid UTF-8 (hex: " + bytes.toString("hex") + ")");
+  #|   }
+  #|   return bytes.toString("utf8");
+  #| }
+
+///|
+// Let the OS resolve symlinks before ".." in scan and publication paths.
+extern "js" fn host_directory(
+  path : String,
+  decode : (Bytes) -> String,
+) -> HostResult =
+  #| (path, decode) => {
   #|   const fs = require("node:fs");
   #|   const { join } = require("node:path");
   #|   try {
-  #|     const directory = fs.realpathSync(path);
-  #|     const entries = fs.readdirSync(directory, { withFileTypes: true });
-  #|     return { paths: entries.filter(entry => entry.isFile()).map(entry => join(directory, entry.name)) };
+  #|     const directory = decode(fs.realpathSync.native(path, { encoding: "buffer" }));
+  #|     const entries = fs.readdirSync(directory, { withFileTypes: true, encoding: "buffer" });
+  #|     return { paths: entries.filter(entry => entry.isFile()).map(entry => join(directory, decode(entry.name))) };
   #|   } catch (error) {
   #|     return { error: error.message };
   #|   }
@@ -61,8 +75,9 @@ extern "js" fn host_write_new(
   data : Bytes,
   start : Int32,
   length : Int32,
+  decode : (Bytes) -> String,
 ) -> HostResult =
-  #| (path, data, start, length) => {
+  #| (path, data, start, length, decode) => {
   #|   const fs = require("node:fs");
   #|   const { basename, dirname, join } = require("node:path");
   #|   let directory;
@@ -73,7 +88,7 @@ extern "js" fn host_write_new(
   #|     const name = basename(path);
   #|     const trailingSeparator = path.endsWith("/") || (process.platform === "win32" && path.endsWith("\\"));
   #|     if (!name || name === "." || name === ".." || trailingSeparator) throw new Error("expected an output filename");
-  #|     const parent = fs.realpathSync(dirname(path));
+  #|     const parent = decode(fs.realpathSync.native(dirname(path), { encoding: "buffer" }));
   #|     const destination = join(parent, name);
   #|     directory = fs.mkdtempSync(join(parent, ".moonsauce-"));
   #|     stagingPath = join(directory, "output");
@@ -142,7 +157,7 @@ fn read_file(path : String) -> Bytes raise CliError {
 
 ///|
 fn list_files(path : String) -> FixedArray[String] raise CliError {
-  let result = host_directory(path)
+  let result = host_directory(path, decode_path)
   check_host_result(result, path)
   host_paths(result)
 }
@@ -150,7 +165,13 @@ fn list_files(path : String) -> FixedArray[String] raise CliError {
 ///|
 fn write_new_file(path : String, data : BytesView) -> Unit raise CliError {
   check_host_result(
-    host_write_new(path, data.data(), data.start_offset(), data.length()),
+    host_write_new(
+      path,
+      data.data(),
+      data.start_offset(),
+      data.length(),
+      decode_path,
+    ),
     path,
   )
 }

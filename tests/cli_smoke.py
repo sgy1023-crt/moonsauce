@@ -231,6 +231,73 @@ def check_scan(artifact, directory, art, edited, plain):
     assert entries[2]["diagnostics"][0]["offset"] == len(record) - 123
 
 
+def check_posix_symlink_paths(artifact, directory, plain):
+    if os.name != "posix":
+        return
+    lexical = directory / "lexical"
+    physical = directory / "physical"
+    lexical.mkdir()
+    physical.mkdir()
+    nested = physical / "nested"
+    nested.mkdir()
+    alias = lexical / "alias"
+    alias.symlink_to(nested, target_is_directory=True)
+    requested = alias / ".."
+
+    run_cli(artifact, "set", plain, lexical / "catalog.ans", "--title", "Lexical")
+    run_cli(artifact, "set", plain, physical / "catalog.ans", "--title", "Physical")
+    report = run_cli(artifact, "scan", requested, "--json", output_json=True)
+    assert [entry["path"] for entry in report["entries"]] == [str(physical / "catalog.ans")], report
+
+    output = requested / "new.ans"
+    run_cli(artifact, "set", plain, output, "--title", "Moved")
+    installed = physical / "new.ans"
+    assert installed.is_file() and not (lexical / "new.ans").exists()
+    report = run_cli(artifact, "inspect", installed, "--json", output_json=True)
+    assert report["record"]["title"] == "Moved"
+    original = installed.read_bytes()
+    run_cli(artifact, "set", plain, output, "--title", "Must not replace", code=2)
+    assert installed.read_bytes() == original
+
+
+def check_posix_filename_bytes(artifact, directory, plain):
+    if os.name != "posix":
+        return
+    catalog = directory / "legacy-names"
+    catalog.mkdir()
+    visible = catalog / "\ufffd.ans"
+    run_cli(artifact, "set", plain, visible, "--title", "Unicode name")
+    report = run_cli(artifact, "scan", catalog, "--json", output_json=True)
+    assert [entry["path"] for entry in report["entries"]] == [str(visible)], report
+
+    staged = directory / "byte-name.ans"
+    run_cli(artifact, "set", plain, staged, "--title", "Byte name")
+    raw_filename = os.path.join(os.fsencode(catalog), b"\xff.ans")
+    os.rename(os.fsencode(staged), raw_filename)
+    report = run_cli(artifact, "scan", catalog, "--json", code=2, output_json=True)
+    assert report["status"] == "io_error", report
+    assert "not valid UTF-8" in report["diagnostics"][0]["message"], report
+    assert "ff2e616e73" in report["diagnostics"][0]["message"], report
+
+
+def check_posix_resolved_directory_bytes(artifact, directory, plain):
+    if os.name != "posix":
+        return
+    unicode_directory = directory / "\ufffd"
+    unicode_directory.mkdir()
+    raw_directory = os.path.join(os.fsencode(directory), b"\xff")
+    os.mkdir(raw_directory)
+    alias = directory / "directory-alias"
+    os.symlink(raw_directory, os.fsencode(alias), target_is_directory=True)
+
+    report = run_cli(artifact, "scan", alias, "--json", code=2, output_json=True)
+    assert "not valid UTF-8" in report["diagnostics"][0]["message"], report
+    report = run_cli(artifact, "set", plain, alias / "new.ans", "--json", code=2, output_json=True)
+    assert "not valid UTF-8" in report["diagnostics"][0]["message"], report
+    assert not list(unicode_directory.iterdir())
+    assert not os.listdir(raw_directory)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifact", type=Path, help="compiled moonsauce.js")
@@ -283,6 +350,9 @@ def main():
         check_scan_policy(artifact, directory, art)
         check_legacy_lengths(artifact, directory, art)
         check_scan(artifact, directory, art, edited, plain)
+        check_posix_symlink_paths(artifact, directory, plain)
+        check_posix_filename_bytes(artifact, directory, plain)
+        check_posix_resolved_directory_bytes(artifact, directory, plain)
     print("CLI smoke passed: round trips, exact bytes, boundaries, directory index, terminal escaping, input reads, publication.")
 
 
