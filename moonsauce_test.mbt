@@ -411,3 +411,47 @@ test "nested records remain ambiguous across repeated EOF separators" {
   let data = inner + b"\x1a\x1a" + outer.to_bytes()
   failure(() => ignore(@moonsauce.strip(data[:])), "nested_record")
 }
+
+///|
+test "the outer separator cannot complete a nested record in ordinary text" {
+  let text = b"SAUCEPAN" + Bytes::make(119, b' ')
+  let empty = @moonsauce.Record::empty()
+  for payload in [text, b"prefix" + text, b"SAUCE00" + Bytes::make(120, b'x')] {
+    let tagged = @moonsauce.attach(payload[:], empty)
+    assert_eq(@moonsauce.strip(tagged[:]).to_owned(), payload)
+    assert_eq(@moonsauce.update(tagged[:], empty), tagged)
+  }
+}
+
+///|
+test "a word beginning with SAUCE is not a nested header" {
+  let payload = b"prefix\nSAUCEPAN" + Bytes::make(120, b' ')
+  let header = @moonsauce.Header::empty().with_number(
+    FileSize,
+    payload.length().reinterpret_as_uint(),
+  )
+  let tagged = payload + b"\x1a" + header.to_bytes()
+  assert_eq(@moonsauce.strip(tagged[:]).to_owned(), payload)
+  let versioned = patch(tagged, 12, b"01")
+  failure(() => ignore(@moonsauce.strip(versioned[:])), "nested_record")
+}
+
+///|
+test "a comment marker inside a size-confirmed payload stays in the payload" {
+  let plain = @moonsauce.Record::empty()
+  let annotated = plain.with_comments([
+    @moonsauce.encode_comment("real comment"),
+  ])
+  for (record, padding) in [(plain, 63), (annotated, 58)] {
+    let payload = b"prefix\x1aCOMNT" + Bytes::make(padding, b'x')
+    let tagged = @moonsauce.attach(payload[:], record)
+    let parsed = present(tagged[:])
+    assert_eq(parsed.record().comments(), record.comments())
+    assert_eq(@moonsauce.strip(tagged[:]).to_owned(), payload)
+    assert_eq(
+      @moonsauce.strip(tagged[:], policy=Compatible).to_owned(),
+      payload,
+    )
+    assert_eq(@moonsauce.update(tagged[:], parsed.record()), tagged)
+  }
+}

@@ -155,9 +155,14 @@ fn has_conflicting_comments(
       }
     }
   }
+  // A matching EOF and FileSize place earlier COMNT text inside the artwork.
+  // A second start inside the declared comment block still conflicts.
+  let confirmed = expected > 0 &&
+    data[expected - 1] == eof_marker &&
+    size == (expected - 1).reinterpret_as_uint()
   for count = 1; count <= max_comments; count = count + 1 {
     let start = header_start - comment_block_size(count)
-    if start < 0 {
+    if start < 0 || (confirmed && start <= expected) {
       break
     }
     // Require boundary evidence so literal COMNT text in a line stays legal.
@@ -170,12 +175,17 @@ fn has_conflicting_comments(
 }
 
 ///|
-fn has_touching_record(data : BytesView, start : Int32) -> Bool {
-  for end = start; end >= header_width; end = end - 1 {
-    if has_id_at(data, end) {
-      return true
+fn has_touching_record(payload : BytesView) -> Bool {
+  let (version_offset, width) = Version.layout()
+  for end = payload.length(); end >= header_width; end = end - 1 {
+    if has_id_at(payload, end) {
+      // Even an unsupported numeric version may mark a real inner trailer.
+      let version = end - header_width + version_offset
+      if decimal(payload[version:version + width]) >= 0 {
+        return true
+      }
     }
-    if data[end - 1] != eof_marker {
+    if payload[end - 1] != eof_marker {
       break
     }
   }
@@ -206,7 +216,7 @@ fn resolve_boundary(data : BytesView, start : Int32, size : UInt32) -> Boundary 
       ),
     )
   }
-  if has_touching_record(data, start) {
+  if has_touching_record(data[:end]) {
     return Unsafe(
       issue(
         Error,
