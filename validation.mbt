@@ -106,6 +106,7 @@ fn check_type(header : Header, start : Int32, out : Array[Diagnostic]) -> Unit {
         offset=start + file_at,
       ),
     )
+    return
   }
   if data_type == 5U && file_type == 0U {
     out.push(
@@ -117,7 +118,16 @@ fn check_type(header : Header, start : Int32, out : Array[Diagnostic]) -> Unit {
       ),
     )
   }
-  if data_type == 5U || (data_type == 1U && file_type <= 2U) {
+  // ACiD Revision 5 requires every unused extension field in a registered format to be zero.
+  let used_extensions : Array[Field] = match (data_type, file_type) {
+    (1U, 0U | 1U | 2U) => [TInfo1, TInfo2, TFlags, TInfoS]
+    (1U, 3U) | (2U, _) => [TInfo1, TInfo2, TInfo3]
+    (1U, 4U | 5U | 8U) | (6U, _) => [TInfo1, TInfo2]
+    (4U, 16U | 17U | 18U | 19U) => [TInfo1]
+    (5U, _) => [TFlags, TInfoS]
+    _ => []
+  }
+  if used_extensions.contains(TFlags) {
     let flags = header.read_number(TFlags)
     if (flags & 0xE0U) != 0U ||
       (flags & 0x06U) == 0x06U ||
@@ -131,6 +141,34 @@ fn check_type(header : Header, start : Int32, out : Array[Diagnostic]) -> Unit {
           offset=start + flags_at,
         ),
       )
+    }
+  }
+
+  for
+    (field, label) in [
+      (TInfo1, "TInfo1"),
+      (TInfo2, "TInfo2"),
+      (TInfo3, "TInfo3"),
+      (TInfo4, "TInfo4"),
+      (TFlags, "TFlags"),
+      (TInfoS, "TInfoS"),
+    ] {
+    if used_extensions.contains(field) {
+      continue
+    }
+    let (offset, _) = field.layout()
+    for i, byte in header.raw(field) {
+      if byte != b'\x00' {
+        out.push(
+          issue(
+            Warning,
+            "nonzero_unused_field",
+            "\{label} must be zero for SAUCE DataType \{data_type} and FileType \{file_type}",
+            offset=start + offset + i,
+          ),
+        )
+        break
+      }
     }
   }
 }
