@@ -8,10 +8,10 @@ SAUCE 把 128 字节记录和可选的 COMNT 注释放在文件尾部。MoonSauc
 
 ## 安装库
 
-在已有 MoonBit 项目中安装 [Mooncakes 上的 MoonSauce](https://mooncakes.io/docs/sgy1023-crt/moonsauce@0.1.0)。
+在已有 MoonBit 项目中安装 [Mooncakes 上的 MoonSauce](https://mooncakes.io/docs/sgy1023-crt/moonsauce@0.1.1)。
 
 ```sh
-moon add sgy1023-crt/moonsauce@0.1.0
+moon add sgy1023-crt/moonsauce@0.1.1
 ```
 
 在使用方的 `moon.pkg` 的 `import` 块内加入 `"sgy1023-crt/moonsauce" @sauce`，即可按[库示例](examples/library/main.mbt)调用。
@@ -40,6 +40,10 @@ node _build/js/debug/build/cmd/moonsauce/moonsauce.js strip updated.ans payload.
 ```
 
 `set` 可创建或修改元数据。重复给出 `--comment` 来替换整组注释，使用 `--clear-comments` 清空。输出文件必须使用新路径，文件系统须支持硬链接。退出码 0 表示成功，1 表示单文件操作未找到 SAUCE，2 表示参数或 I/O 错误，3 表示无效结构、边界歧义或编辑失败。扫描仅检查当前目录中受支持扩展名的常规文件。
+
+扫描沿用 `verify` 的严格判断。即使不允许移除，也可用 `inspect` 查看可读字段和诊断。若旧文件的 FileSize 把末尾的 Ctrl-Z 计入长度，可用 `strip INPUT OUTPUT --keep-eof` 或 `strip_keep_eof` 保留元数据之前的全部字节，包括该 Ctrl-Z。此选项要求长度相符，不能与 `--compatible` 合用。
+
+请使用 UTF-8 路径。POSIX 下按系统规则解析目录符号链接及其后的 `..`。若扫描中的常规文件名或解析后的目录不能表示为 UTF-8，命令会返回 I/O 错误并显示有关字节的十六进制值。
 
 核心入口有 `parse`、`validate`、`encode`、`attach`、`update`、`strip`、`get_payload`。用 `Header::raw` 读固定宽度原始字节，用 `Header::text` 和 `Header::number` 读解码后的值。见[可运行示例](examples/library/main.mbt)。
 

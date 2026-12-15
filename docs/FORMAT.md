@@ -25,6 +25,10 @@ Character edits use CP437 and space padding. TInfoS allows 21 encoded bytes plus
 
 DataType defines how FileType and the TInfo fields are interpreted. For Character ASCII/ANSI, TInfo1 and TInfo2 describe character dimensions and TFlags/TInfoS can describe display preferences/font. Bitmap types can report pixel dimensions and depth. BinaryText uses FileType for half the character width. XBin can report dimensions. Other types may assign different meanings to the same fields, such as a sample rate in Audio. The library exposes the original values, diagnoses unknown registered type combinations and selected ANSI flags, and leaves interpretation to applications. [File type table](https://www.acid.org/info/sauce/sauce.htm#FileType)
 
+For registered type combinations, `nonzero_unused_field` warns once per unused TInfo1–4, TFlags or TInfoS field at its first nonzero byte. Unknown combinations retain their compatibility diagnostics. Warnings never zero or rewrite fields.
+
+Revision 5 permits an unspecified FileSize. The rules below describe MoonSauce's additional evidence requirements for safely removing or updating a trailer. A readable record may still have an unsafe boundary. `inspect` shows its fields and diagnostics. `scan` uses the same strict decisions as `verify`.
+
 | Boundary at the declared trailer | Strict | Compatible |
 | --- | --- | --- |
 | EOF and FileSize match | Remove the separator and trailer. Preserve all preceding bytes, including preceding EOF bytes. | Same |
@@ -36,6 +40,8 @@ DataType defines how FileType and the TInfo fields are interpreted. For Characte
 
 Auto-detection checks the exact final 128-byte slot for the complete `SAUCE` identifier. A shorter input or a different ID in that slot is classified as plain data. When parsing a caller-supplied, explicitly selected header, `decode_header` reports invalid lengths and IDs. Once the signature matches, unknown versions and damaged comment envelopes are differentiated from absence. Format warnings, such as historical padding or unknown types, allow access to the underlying record.
 
-If a legacy payload ends with `0x1A` and has no dedicated separator, a FileSize pointing beyond that byte could also indicate a stale size on a marked file. Both policies refuse the ambiguity.
+If a legacy payload ends with `0x1A` and has no dedicated separator, a FileSize pointing beyond that byte could also indicate a stale size on a marked file. Both policies refuse the ambiguity. For extraction only, `strip_keep_eof` (CLI `strip INPUT OUTPUT --keep-eof`) returns the bytes up to the start of COMNT or the header, including the final 0x1A. It requires this byte to be present and FileSize to equal the length with or without it. A missing marker, other size discrepancy, conflicting block or nested trailer still fails. This option does not decide whether the last byte belongs to the artwork.
+
+With a corroborated EOF and length, an aligned COMNT in the payload cannot override the declared boundary. Competing markers inside the declared block remain suspect. Nested detection checks a complete 128-byte slot beginning with SAUCE and two decimal version digits at the payload end and across trailing Ctrl-Z bytes. A confirmed outer separator is excluded from that slot.
 
 SAUCE carries no checksum or authentication. Boundary evidence is structural. If raw file data deliberately imitates a canonical trailer in all relevant fields, an automatic reader cannot distinguish that imitation from metadata.

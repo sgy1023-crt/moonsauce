@@ -17,13 +17,13 @@ python tests/cli_smoke.py _build/js/debug/build/cmd/moonsauce/moonsauce.js
 
 `moonsauce_test.mbt` builds a complete header from independently chosen bytes, checks every numeric and text slot, tests DOS/CP437 conventions and exercises 0, 1, multiple and 255 comment lines. The fixed seed `0x7E57CAFE` feeds 512 iterations of valid binary payloads, invalid versions, count underflow, corrupt in-range comment signatures and inconsistent lengths. Tests compare actual byte slices, including unchanged output outside an edited field. They separately reproduce competing COMNT boundaries and nested records behind multiple EOF bytes.
 
-The CLI smoke suite uses temporary paths. It checks human and JSON reports, new file creation, overwrite refusal and directory indexing. A stable executable path is required when running the Python scripts.
+The CLI smoke suite uses temporary paths. It compares strict scan and verify reports and checks EOF-inclusive extraction with and without comments. On POSIX it also exercises symlink parent traversal and invalid filename bytes alongside a genuine U+FFFD. `validation_test.mbt` checks unused-field diagnostics and byte preservation across type families. It checks human and JSON reports, new file creation, overwrite refusal and directory indexing. A stable executable path is required when running the Python scripts.
 
 ## Package smoke
 
 ```sh
 moon package
-python tests/package_smoke.py _build/publish/sgy1023-crt-moonsauce-0.1.0.zip
+python tests/package_smoke.py _build/publish/sgy1023-crt-moonsauce-0.1.1.zip
 ```
 
 The smoke test extracts the archive into a temporary directory, builds the included CLI, and indexes the included artpack. It then imports the extracted module into a separate MoonBit workspace member and checks a binary attach/strip round trip. This checks that the archive has the files a consumer needs without reusing the working tree or its build outputs.

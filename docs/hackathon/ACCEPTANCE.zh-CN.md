@@ -11,7 +11,7 @@
 
 ## 评委复现
 
-独立项目可运行 `moon add sgy1023-crt/moonsauce@0.1.0`，在 `moon.pkg` 导入 `"sgy1023-crt/moonsauce" @sauce`，再运行[库示例](../../examples/library/main.mbt)核对元数据和主体字节。[Mooncakes 包与 API](https://mooncakes.io/docs/sgy1023-crt/moonsauce@0.1.0)
+独立项目可运行 `moon add sgy1023-crt/moonsauce@0.1.1`，在 `moon.pkg` 导入 `"sgy1023-crt/moonsauce" @sauce`，再运行[库示例](../../examples/library/main.mbt)核对元数据和主体字节。[Mooncakes 包与 API](https://mooncakes.io/docs/sgy1023-crt/moonsauce@0.1.1)
 
 从仓库根目录运行。确保命令中的两个输出路径是新文件。
 
@@ -34,8 +34,8 @@ git log --oneline --reverse
 
 核心 API 可从 [导出的接口](../../pkg.generated.mbti) 查看。推荐展示 `parse`、`Header::raw`、`Record::with_comments`、`validate`、`update` 和 `strip`。
 
-## 能力边界及提交条件
+## 能力边界
 
 CLI 已在 Windows 和 Ubuntu（WSL）实测。它一次读取一个完整文件，检测到尺寸或修改时间在读取期间变化时返回 I/O 错误，输出目录需支持硬链接。兼容模式处理有明确尺寸证据的缺失 EOF，其余有歧义的文件可读取诊断。格式历史编码、自动识别和无校验和的限制见[格式说明](../FORMAT.md)。
 
-报名表第 9、10 题填写同一个[公开仓库](https://github.com/sgy1023-crt/moonsauce)。第 4 题填写登录 MoonBit365 所用的 GitHub ID。
+扫描与默认验证采用严格策略。旧文件若将尾部 Ctrl-Z 计入 FileSize，可用 `strip INPUT OUTPUT --keep-eof` 保留该字节。无足够证据时拒绝写出。路径使用 UTF-8。[公开仓库](https://github.com/sgy1023-crt/moonsauce) · [双平台 CI](https://github.com/sgy1023-crt/moonsauce/actions/workflows/ci.yml)

@@ -1,5 +1,15 @@
 # Validation record
 
+## 0.1.1 verification on 2026-12-15
+
+MoonBit RC1 on Windows x64 with Node.js 20.10.0 passed 23 JS tests and 20 each on Native, Wasm-GC and Wasm. Each backend test process had a 60-second limit. The CLI smoke suite and all eight differential groups passed. See the [commands](TESTING.md) and [Windows and Ubuntu CI runs](https://github.com/sgy1023-crt/moonsauce/actions/workflows/ci.yml).
+
+- Regression cases cover literal SAUCE and COMNT in artwork, nested trailers across Ctrl-Z bytes, strict scan decisions unused fields in registered formats and precise offsets after NUL padding.
+- Two external icy_sauce 0.4.0 test files, `test1.pcb` and `test2.ans`, count the final Ctrl-Z. Default and compatible strip both refused removal. Explicit `--keep-eof` recovered the exact 95- and 81-byte prefixes. The third-party files are not bundled.
+- Windows and Linux CLI checks covered exclusive output creation. Three rounds of eight synchronized writers each produced one full output and seven refusals. Simulated disk exhaustion left no destination or staging directory. POSIX checks covered symlinks followed by a parent component and invalid UTF-8 names.
+
+## Initial development checks
+
 Run on 2026-12-02 in Windows x64. The official latest Windows download was checksum-verified and installed in a separate temporary toolchain directory. The project used Moon `0.1.20261126` (`ccd306a`), `moonc v1.0.0-rc1+3c0520448` and Moonrun `0.1.20261126`, all dated 2026-11-26. Host tools were Node.js `24.22.1`, Python `3.13.5` and Rust `1.93.1`.
 
 | Check | Result |
@@ -13,7 +23,7 @@ Run on 2026-12-02 in Windows x64. The official latest Windows download was check
 | Differential suite | 8/8 verification groups passed using icy_sauce 0.4.0, sauce 1.4 and an independent ACiD layout check. |
 | Artpack JSON index | Verified the three original fixtures, their titles and their first comment summaries. |
 | Local dependency | A separate MoonBit consumer imported the checked-out module via `moon.work` and read a 128-byte header. |
-| `moon package` and `moon package --list` | Exit 0. Local archive includes the library, CLI, license, examples, tests and docs. The command reports an empty repository URL, which will be filled after the public remote is selected. |
+| `moon package` and `moon package --list` | Exit 0. Local archive includes the library, CLI, license, examples, tests and docs. |
 
 ## Interoperability evidence
 
@@ -34,10 +44,10 @@ The review compared all offsets and integer widths to ACiD Revision 5 and checke
 
 During CLI verification, file ordering and diagnostic offset JSON were corrected. The smoke suite now checks path order and numeric/null offset representation. The publication test races two writers and verifies that one succeeds and one receives an I/O error without modifying the input.
 
-## Submission verification
+## Initial submission verification
 
 The submission candidate was rechecked using the same MoonBit RC1 on Windows x64 (Node.js 24.22.1) and a clean Ubuntu 26.04 checkout in WSL (Node.js 22.17.0). On both platforms Native, Wasm-GC and Wasm passed 10 tests each. JS passed 13, including three CLI option-parsing regressions. Formatting and interface generation succeeded, and all four targets passed checks and builds.
 
 The CLI smoke ran on both platforms. The input-read tests drive controlled short reads and catch concurrent growth, truncation and a same-length rewrite before output creation. Reads use the initial length and compare observable file metadata after reading. This detects those changes within the host filesystem's timestamp resolution. The package smoke independently extracted the distribution, built its CLI, checked all three sample index entries and imported the source from a separate consumer. The 8 differential groups were also rerun on Windows.
 
-GitHub Actions runs the core, CLI, archive and oracle checks for Ubuntu and Windows. macOS, the minimum Node.js version itself and the LLVM backend were outside the local verification. Mooncakes publication is a separate operation.
+GitHub Actions runs the core, CLI, archive and oracle checks for Ubuntu and Windows. macOS and the LLVM backend remain outside the local verification.
