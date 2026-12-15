@@ -145,6 +145,7 @@ pub fn Parsed::diagnostics(
   match self.boundary {
     Confirmed(_, Some(diagnostic))
     | Legacy(_, diagnostic)
+    | IncludesEof(diagnostic)
     | Unsafe(diagnostic) => out.push(diagnostic)
     Confirmed(_, None) => ()
   }

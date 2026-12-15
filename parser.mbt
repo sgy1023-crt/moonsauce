@@ -18,6 +18,7 @@ pub(all) enum BoundaryPolicy {
 priv enum Boundary {
   Confirmed(Int32, Diagnostic?)
   Legacy(Int32, Diagnostic)
+  IncludesEof(Diagnostic)
   Unsafe(Diagnostic)
 }
 
@@ -49,7 +50,8 @@ pub fn Parsed::payload_end(
   match self.boundary {
     Confirmed(end, _) => end
     Legacy(end, _) if policy == Compatible => end
-    Legacy(_, diagnostic) | Unsafe(diagnostic) => raise Failure(diagnostic)
+    Legacy(_, diagnostic) | IncludesEof(diagnostic) | Unsafe(diagnostic) =>
+      raise Failure(diagnostic)
   }
 }
 
@@ -206,7 +208,8 @@ fn resolve_boundary(data : BytesView, start : Int32, size : UInt32) -> Boundary 
       ),
     )
   }
-  if size != end.reinterpret_as_uint() {
+  let includes_eof = marked && size == start.reinterpret_as_uint()
+  if !includes_eof && size != end.reinterpret_as_uint() {
     return Unsafe(
       issue(
         Error,
@@ -216,12 +219,24 @@ fn resolve_boundary(data : BytesView, start : Int32, size : UInt32) -> Boundary 
       ),
     )
   }
-  if has_touching_record(data[:end]) {
+  // A counted 0x1A can be the last byte of an inner header.
+  let payload_limit = if includes_eof { start } else { end }
+  if has_touching_record(data[:payload_limit]) {
     return Unsafe(
       issue(
         Error,
         "nested_record",
         "Another SAUCE record touches the payload boundary",
+        offset=end,
+      ),
+    )
+  }
+  if includes_eof {
+    return IncludesEof(
+      issue(
+        Error,
+        "file_size_mismatch",
+        "FileSize includes the final 0x1A. Only extraction preserving this byte is safe",
         offset=end,
       ),
     )
@@ -285,6 +300,17 @@ pub fn strip(
 ) -> BytesView raise SauceError {
   let parsed = require_record(data)
   data[:parsed.payload_end(policy~)]
+}
+
+///|
+/// Extract all bytes before COMNT or the header, retaining the final 0x1A.
+/// FileSize must match the length with or without that byte.
+pub fn strip_keep_eof(data : BytesView) -> BytesView raise SauceError {
+  let parsed = require_record(data)
+  match parsed.boundary {
+    Confirmed(_, _) | IncludesEof(_) => data[:parsed.metadata_start()]
+    Legacy(_, diagnostic) | Unsafe(diagnostic) => raise Failure(diagnostic)
+  }
 }
 
 ///|

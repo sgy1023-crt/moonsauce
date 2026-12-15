@@ -110,6 +110,42 @@ test "minimum canonical file and binary payload with original EOF bytes" {
 }
 
 ///|
+test "keeping EOF accepts only matching lengths and preserves every preceding byte" {
+  let art = b"abc\x1a"
+  let canonical = @moonsauce.attach(art[:], @moonsauce.Record::empty())
+  let retained = art + b"\x1a"
+  assert_eq(@moonsauce.strip_keep_eof(canonical[:]).to_owned(), retained)
+  let counted = patch(canonical, 95, b"\x05")
+  assert_eq(@moonsauce.strip_keep_eof(counted[:]).to_owned(), retained)
+  failure(
+    () => ignore(@moonsauce.strip(counted[:], policy=Compatible)),
+    "file_size_mismatch",
+  )
+  let zero = patch(canonical, 95, b"\x00")
+  failure(
+    () => ignore(@moonsauce.strip_keep_eof(zero[:])),
+    "unspecified_file_size",
+  )
+  let bad = patch(canonical, 95, b"\x06")
+  failure(() => ignore(@moonsauce.strip_keep_eof(bad[:])), "file_size_mismatch")
+  let missing = b"abcd" + canonical[5:].to_owned()
+  failure(() => ignore(@moonsauce.strip_keep_eof(missing[:])), "missing_eof")
+  let unknown = patch(canonical, 10, b"01")
+  failure(
+    () => ignore(@moonsauce.strip_keep_eof(unknown[:])),
+    "unsupported_version",
+  )
+}
+
+///|
+test "a counted EOF may itself be part of an inner header" {
+  let inner = @moonsauce.attach(b"art"[:], @moonsauce.Record::empty())
+  let header = @moonsauce.Record::empty().header().with_number(FileSize, 132U)
+  let double = patch(inner, 131, b"\x1a") + header.to_bytes()
+  failure(() => ignore(@moonsauce.strip_keep_eof(double[:])), "nested_record")
+}
+
+///|
 test "comment rows are fixed width, bounded, replaceable and owned" {
   let one = @moonsauce.encode_comment("first")
   let two = @moonsauce.encode_comment("second")

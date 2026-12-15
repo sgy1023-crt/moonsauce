@@ -163,6 +163,47 @@ def check_boundary_and_errors(artifact, directory, art, payload):
     assert failure_path.read_bytes() == historical_payload
 
 
+def check_legacy_lengths(artifact, directory, art):
+    # Some historical writers counted the final Ctrl-Z in FileSize.
+    payload = b"\x00Archive\x1a"
+    trailer = art.read_bytes()[-128:]
+    for count in (0, 2):
+        header = bytearray(trailer)
+        header[90:94] = len(payload).to_bytes(4, "little")
+        header[104] = count
+        comments = b"COMNT" + b"note".ljust(64) * count if count else b""
+        original = payload + comments + header
+        source = directory / f"legacy-{count}.raw"
+        target = directory / f"legacy-{count}.out"
+        source.write_bytes(original)
+        report = run_cli(artifact, "inspect", source, "--json", code=3, output_json=True)
+        assert report["record"]["comment_count"] == count
+        assert report["diagnostics"][0]["code"] == "file_size_mismatch"
+        for flags in ([], ["--compatible"]):
+            run_cli(artifact, "strip", source, target, *flags, code=3)
+            run_cli(artifact, "set", source, target, "--author", "A", *flags, code=3)
+            assert not target.exists()
+        run_cli(artifact, "strip", source, target, "--keep-eof", "--compatible", code=2)
+        run_cli(artifact, "strip", source, target, "--keep-eof")
+        assert target.read_bytes() == payload and source.read_bytes() == original
+
+
+def check_scan_policy(artifact, directory, art):
+    folder = directory / "legacy-scan"
+    folder.mkdir()
+    source = folder / "no-eof.ans"
+    header = bytearray(art.read_bytes()[-128:])
+    header[90:94] = (3).to_bytes(4, "little")
+    header[104] = 0
+    source.write_bytes(b"art" + header)
+    verified = run_cli(artifact, "verify", source, "--json", code=3, output_json=True)
+    index = run_cli(artifact, "scan", folder, "--json", code=3, output_json=True)
+    assert index["entries"] == [verified]
+    assert verified["record"]["file_size"] == 3
+    assert verified["diagnostics"][0]["code"] == "missing_eof"
+    run_cli(artifact, "verify", source, "--compatible")
+
+
 def check_scan(artifact, directory, art, edited, plain):
     control = directory / "e-\u009b.nfo"
     control.write_bytes(art.read_bytes())
@@ -239,6 +280,8 @@ def main():
         check_input_reads(artifact, directory, art, payload)
         check_publication(artifact, directory, plain, art)
         check_boundary_and_errors(artifact, directory, art, payload)
+        check_scan_policy(artifact, directory, art)
+        check_legacy_lengths(artifact, directory, art)
         check_scan(artifact, directory, art, edited, plain)
     print("CLI smoke passed: round trips, exact bytes, boundaries, directory index, terminal escaping, input reads, publication.")
 

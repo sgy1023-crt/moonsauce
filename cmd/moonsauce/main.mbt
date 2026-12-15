@@ -5,12 +5,13 @@ let usage : String =
   #|  moonsauce inspect FILE [--json]
   #|  moonsauce verify FILE [--compatible] [--json]
   #|  moonsauce set INPUT OUTPUT [--compatible] [--json] [FIELD OPTIONS]
-  #|  moonsauce strip INPUT OUTPUT [--compatible] [--json]
+  #|  moonsauce strip INPUT OUTPUT [--compatible | --keep-eof] [--json]
   #|  moonsauce scan DIRECTORY [--json]
   #|
   #|Text fields: --title, --author, --group, --date (YYYYMMDD), --tinfos
   #|Numeric fields: --data-type, --file-type, --tinfo1 through --tinfo4, --tflags
   #|Repeat --comment TEXT to replace the comment block, or use --clear-comments.
+  #|Use strip --keep-eof to retain the final 0x1A when FileSize includes it.
   #|Use --title=TEXT or --comment=TEXT when a literal value starts with --.
   #|Set and strip require a new output path. Scan visits regular files in DIRECTORY.
   #|Exit codes: 0 success, 1 absent metadata, 2 usage or I/O error, 3 invalid metadata or edit.
@@ -278,7 +279,7 @@ fn scan_directory(path : String, json : Bool) -> Int32 raise {
     if !art_file(file) {
       continue
     }
-    let report = inspect_file(file, None) catch {
+    let report = inspect_file(file, Some(Strict)) catch {
       Io(_, message) =>
         {
           path: file,
@@ -347,6 +348,7 @@ fn mutate_file(request : Invocation) -> Int32 raise {
     }
     @sauce.Absent =>
       @sauce.attach(input[:], apply_edits(@sauce.Record::empty(), request))[:]
+    @sauce.Present(_) if request.keep_eof => @sauce.strip_keep_eof(input[:])
     @sauce.Present(_) if request.action == Strip =>
       @sauce.strip(input[:], policy=request.policy)
     @sauce.Present(parsed) =>

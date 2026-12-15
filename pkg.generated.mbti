@@ -26,6 +26,8 @@ pub fn parse(BytesView) -> Detection
 
 pub fn strip(BytesView, policy? : BoundaryPolicy) -> BytesView raise SauceError
 
+pub fn strip_keep_eof(BytesView) -> BytesView raise SauceError
+
 pub fn update(BytesView, Record, policy? : BoundaryPolicy) -> Bytes raise SauceError
 
 pub fn validate(BytesView, encoding? : Encoding) -> Array[Diagnostic]

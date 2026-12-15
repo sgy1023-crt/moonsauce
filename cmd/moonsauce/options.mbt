@@ -47,6 +47,7 @@ priv struct Invocation {
   input : String
   output : String?
   json : Bool
+  keep_eof : Bool
   policy : @sauce.BoundaryPolicy
   text_changes : Array[(@sauce.Field, String)]
   number_changes : Array[(@sauce.Field, UInt32)]
@@ -147,6 +148,7 @@ fn parse_args(args : ArrayView[String]) -> Invocation? raise CliError {
     seen[option] = ()
     match option {
       "--json" if attached is None => index += 1
+      "--keep-eof" if attached is None && action == Strip => index += 1
       "--compatible" if attached is None &&
         (action == Verify || action == Set || action == Strip) => index += 1
       "--clear-comments" if attached is None && action == Set => index += 1
@@ -179,11 +181,15 @@ fn parse_args(args : ArrayView[String]) -> Invocation? raise CliError {
   if seen.contains("--clear-comments") && seen.contains("--comment") {
     raise Usage("--clear-comments and --comment are mutually exclusive")
   }
+  if seen.contains("--keep-eof") && seen.contains("--compatible") {
+    raise Usage("--keep-eof and --compatible are mutually exclusive")
+  }
   Some({
     action,
     input,
     output,
     json: seen.contains("--json"),
+    keep_eof: seen.contains("--keep-eof"),
     policy: if seen.contains("--compatible") {
       Compatible
     } else {
